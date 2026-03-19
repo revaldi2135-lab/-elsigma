@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For [Name] 🎂</title>
+    <style>
+        /* --- CSS BASE --- */
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI', Tahoma, sans-serif;}
+        
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(rgba(255,182,193,0.4), rgba(255,105,180,0.4)), 
+                        url("https://files.catbox.moe/ofiwwv.jpeg") center/cover no-repeat;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .card {
+            width: 92%;
+            max-width: 380px;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 25px;
+            border-radius: 25px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            animation: fadeIn 0.6s ease-out;
+            position: relative;
+            z-index: 5;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        button {
+            margin-top: 12px;
+            padding: 14px;
+            width: 100%;
+            border: none;
+            border-radius: 15px;
+            background: white;
+            color: #db7093;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 14px;
+        }
+
+        button:active { transform: scale(0.96); background: #fff5f7; }
+        .hidden { display: none; }
+
+        /* --- GAME CONTAINERS --- */
+        #gameArea, #balloonArea {
+            position: relative;
+            height: 200px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .star, .balloon {
+            position: absolute;
+            cursor: pointer;
+            z-index: 1000; /* Supaya selalu bisa di-klik */
+        }
+
+        .star { font-size: 30px; }
+
+        .balloon {
+            width: 50px; height: 60px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10px; color: white; font-weight: bold;
+            box-shadow: inset -4px -4px rgba(0,0,0,0.1);
+        }
+
+        /* --- FINAL LAYOUT --- */
+        .final-wrap {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+            align-items: flex-start;
+            text-align: left;
+        }
+
+        .text-content {
+            flex: 1.6;
+            font-size: 13px;
+            line-height: 1.6;
+            max-height: 260px;
+            overflow-y: auto;
+            color: #333;
+            padding-right: 5px;
+        }
+
+        .side-cake {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .cake {
+            width: 70px; height: 50px;
+            background: #ffb6c1;
+            border-radius: 8px 8px 0 0;
+            position: relative;
+            cursor: pointer;
+            margin-top: 40px;
+        }
+
+        .candle { width: 6px; height: 20px; background: white; position: absolute; top: -20px; left: 50%; transform: translateX(-50%); }
+        .flame { width: 12px; height: 18px; background: orange; border-radius: 50%; position: absolute; top: -18px; left: 50%; transform: translateX(-50%); box-shadow: 0 0 10px orange; animation: flicker 0.1s infinite; }
+        .flame.off { display: none; }
+
+        @keyframes flicker { 50% { opacity: 0.7; transform: translateX(-50%) scale(1.1); } }
+    </style>
+</head>
+<body>
+
+<audio id="clickSnd" src="https://files.catbox.moe/3x8c6p.mp3"></audio>
+<audio id="a1" src="https://files.catbox.moe/jr2ha7.mp4"></audio>
+<audio id="a2" src="https://files.catbox.moe/yl6kee.mp3"></audio>
+
+<div id="step1" class="card">
+    <h3 style="color: #ff4d6d;">⚠️ Warning</h3>
+    <p id="txtWarn" style="margin-top: 10px; min-height: 1.5em;"></p>
+    <button id="btn1" class="hidden" onclick="changeStep('step2')">Got it! 😆</button>
+</div>
+
+<div id="step2" class="card hidden">
+    <h3>Happy Birthday, [Name]! 🎂</h3>
+    <p id="txtIntro" style="margin-top: 10px; min-height: 1.5em;"></p>
+    <button id="btn2" class="hidden" onclick="changeStep('step3')">Next</button>
+</div>
+
+<div id="step3" class="card hidden">
+    <h3>Pick your background music 🎧</h3>
+    <button onclick="startFlow(1)">HBD Song</button>
+    <button onclick="startFlow(2)">Heaven</button>
+</div>
+
+<div id="g1" class="card hidden">
+    <h3>Catch 10 Stars ⭐</h3>
+    <p id="scoreTxt" style="font-weight: bold; margin-bottom: 5px;">Score: 0 / 10</p>
+    <div id="gameArea"></div>
+</div>
+
+<div id="g2" class="card hidden">
+    <h3>Guess the Number (1-10) 🎲</h3>
+    <p>Coba tebak angka yang gue pikirin!</p>
+    <p id="hint" style="font-weight: bold; font-size: 24px; margin: 15px 0; color: #ff4d6d;">?</p>
+    <div id="numGrid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;"></div>
+</div>
+
+<div id="g3" class="card hidden">
+    <h3>Collect 5 Wish Balloons 🎈</h3>
+    <p id="balTxt" style="font-weight: bold; margin-bottom: 5px;">Gathered: 0 / 5</p>
+    <div id="balloonArea"></div>
+</div>
+
+<div id="sAge" class="card hidden">
+    <h3>selamat ulang tahun yang ke...🧐</h3>
+    <button onclick="finish(18)">18 Years Old</button>
+    
+</div>
+
+<div id="sFinal" class="card hidden">
+    <h3 id="finalTitle" style="color: #ff4d6d; margin-bottom: 10px;"></h3>
+    
+    <button id="btnOpenMessage" class="hidden" onclick="showFinalMessage()" style="background:#ff4d6d; color:white; margin-bottom: 15px;">Open Message 💌</button>
+
+    <div class="final-wrap">
+        <div class="text-content" id="mainMsg"></div>
+        <div class="side-cake">
+            <div class="cake" onclick="blowCandle()">
+                <div class="candle"><div class="flame" id="fire"></div></div>
+            </div>
+            <p id="cakeInstruction" style="font-size: 10px; margin-top: 10px; font-weight: bold; opacity: 0.8;">TAP TO BLOW!</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let score = 0;
+let targetNum = Math.floor(Math.random() * 10) + 1;
+let balCaught = 0;
+let userAgeChoice = 17;
+
+// --- REUSABLE TYPEWRITER ---
+function typeWriter(id, text, speed, btnId) {
+    let i = 0;
+    let el = document.getElementById(id);
+    if(!el) return;
+    el.innerHTML = "";
+    function type() {
+        if (i < text.length) {
+            el.innerHTML += text.charAt(i);
+            i++;
+            setTimeout(type, speed);
+        } else if (btnId) {
+            document.getElementById(btnId).classList.remove('hidden');
+        }
+    }
+    type();
+}
+
+// ONLOAD: JALANKAN PERINGATAN
+window.onload = () => {
+    typeWriter('txtWarn', "elsigma elsigma elsigma farael sigma.", 50, 'btn1');
+};
+
+// --- NAVIGATION ---
+function changeStep(id) {
+    document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    
+    if(id === 'step2') {
+        typeWriter('txtIntro', "Just wanted to say happy birthday!, i Hope you like it! 😄", 35, 'btn2');
+    }
+}
+
+// --- GAME FLOW ---
+function startFlow(musicId) {
+    document.getElementById('a' + musicId).play().catch(() => {});
+    changeStep('g1');
+    initStarGame();
+}
+
+// GAME 1: STARS
+function initStarGame() {
+    let area = document.getElementById('gameArea');
+    let loop = setInterval(() => {
+        let s = document.createElement('div');
+        s.className = "star"; s.innerHTML = "⭐";
+        s.style.left = Math.random() * 85 + "%";
+        s.style.top = "-50px";
+        s.style.transition = "transform 3s linear";
+        area.appendChild(s);
+        
+        setTimeout(() => s.style.transform = "translateY(260px)", 50);
+        
+        s.onclick = () => {
+            score++;
+            document.getElementById('scoreTxt').innerText = "Score: " + score + " / 10";
+            s.remove();
+            if(score >= 10) { 
+                clearInterval(loop); 
+                initNumGame(); 
+            }
+        };
+        setTimeout(() => { if(s) s.remove(); }, 3000);
+    }, 800);
+}
+
+// GAME 2: NUMBER GUESS
+function initNumGame() {
+    changeStep('g2');
+    let grid = document.getElementById('numGrid');
+    let hint = document.getElementById('hint');
+    for(let i=1; i<=10; i++) {
+        let b = document.createElement('button');
+        b.innerText = i;
+        b.onclick = () => {
+            if(i === targetNum) {
+                hint.innerText = "Bingo! 🥳";
+                setTimeout(initBalGame, 1200);
+            } else {
+                hint.innerText = (i < targetNum) ? "UP ⬆️" : "DOWN ⬇️";
+                b.style.opacity = "0.3";
+                b.disabled = true;
+            }
+        };
+        grid.appendChild(b);
+    }
+}
+
+// GAME 3: BALLOONS
+function initBalGame() {
+    changeStep('g3');
+    let area = document.getElementById('balloonArea');
+    let words = ["Joy", "Health", "Success", "Peace", "Wealth"];
+    let loop = setInterval(() => {
+        let b = document.createElement('div');
+        b.className = "balloon";
+        b.innerText = words[Math.floor(Math.random() * words.length)];
+        b.style.left = Math.random() * 80 + "%";
+        b.style.bottom = "-70px";
+        b.style.background = `hsl(${Math.random() * 360}, 75%, 75%)`;
+        b.style.transition = "transform 4.5s linear";
+        area.appendChild(b);
+        
+        setTimeout(() => b.style.transform = "translateY(-350px)", 50);
+        
+        b.onclick = () => {
+            balCaught++;
+            document.getElementById('balTxt').innerText = "Gathered: " + balCaught + " / 5";
+            b.remove();
+            if(balCaught >= 5) { 
+                clearInterval(loop); 
+                changeStep('sAge'); 
+            }
+        };
+        setTimeout(() => { if(b) b.remove(); }, 4600);
+    }, 900);
+}
+
+// --- FINAL SEQUENCE ---
+function finish(age) {
+    userAgeChoice = age;
+    changeStep('sFinal');
+    let title = (age === 18) ? "Happy birthday [Name]! Welcome to adulthood! 🔥 😆" : "Happy birthday [Name]! Welcome to adulthood! 🔥 😆";
+    typeWriter('finalTitle', title, 45);
+}
+
+function blowCandle() {
+    document.getElementById('fire').classList.add('off');
+    alert("Make a wish! 🎂✨");
+    
+    // Confetti Effect
+    for(let i=0; i<40; i++) {
+        let c = document.createElement('div');
+        c.style.position = "fixed"; c.style.width = "8px"; c.style.height = "8px";
+        c.style.background = `hsl(${Math.random()*360}, 100%, 50%)`;
+        c.style.left = Math.random()*100+"vw"; c.style.top = "-10px";
+        c.style.zIndex = "2000";
+        document.body.appendChild(c);
+        c.animate([{transform:'translateY(0)'},{transform:`translateY(100vh) rotate(360deg)`}], 2500);
+        setTimeout(() => c.remove(), 2500);
+    }
+
+    document.getElementById('btnOpenMessage').classList.remove('hidden');
+    document.getElementById('cakeInstruction').style.display = "none";
+}
+
+function showFinalMessage() {
+    document.getElementById('btnOpenMessage').classList.add('hidden');
+    let msg = "";
+    if(userAgeChoice === 18) {
+        msg = "HBD ya! 🎂 Semoga elsigma farael sigma elsigma farael sigma";
+   
+    }
+    typeWriter('mainMsg', msg, 35);
+}
+
+// Sound Effect on every click
+document.addEventListener('click', () => {
+    let s = document.getElementById('clickSnd');
+    s.currentTime = 0; s.play().catch(() => {});
+});
+</script>
+</body>
+</html>
